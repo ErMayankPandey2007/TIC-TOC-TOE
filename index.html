@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>TIC_TOC_TOE</title>
+	<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+	<style>
+		body {
+			margin: 0;
+			padding: 0;
+			font-family: 'Poppins', sans-serif;
+			background: linear-gradient(135deg, #00c6ff, #0072ff);
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			min-height: 100vh;
+			color: white;
+		}
+
+		h1 {
+			text-align: center;
+			font-size: 2.5rem;
+			text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+			animation: glow 1.5s infinite alternate;
+		}
+
+		@keyframes glow {
+			from {
+				text-shadow: 0 0 5px #fff, 0 0 10px #00e6e6;
+			}
+
+			to {
+				text-shadow: 0 0 20px #fff, 0 0 30px #00e6e6;
+			}
+		}
+
+		h2 {
+			text-align: center;
+			font-size: 1.2rem;
+		}
+
+		table {
+			border-collapse: collapse;
+			width: 90vw;
+			max-width: 400px;
+			height: 90vw;
+			margin-bottom: 20px;
+			max-height: 400px;
+			background-color: rgba(255, 255, 255, 0.1);
+			border-radius: 10px;
+			overflow: hidden;
+			box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+		}
+
+		td {
+			border: 2px solid white;
+			width: 33.33%;
+			height: 33.33%;
+			text-align: center;
+			font-size: 3rem;
+			font-weight: bold;
+			color: #fff;
+			cursor: pointer;
+			transition: all 0.3s ease;
+		}
+
+		td:hover {
+			background: rgba(255, 255, 255, 0.2);
+			transform: scale(1.05);
+		}
+
+		.winner {
+			background-color: rgba(0, 255, 0, 0.4) !important;
+			color: #00ff00 !important;
+			animation: flash 0.5s infinite alternate;
+		}
+
+		@keyframes flash {
+			from {
+				background-color: rgba(0, 255, 0, 0.4);
+			}
+
+			to {
+				background-color: rgba(0, 255, 0, 0.7);
+			}
+		}
+
+		button {
+			margin-top: 20px;
+			padding: 10px 20px;
+			background-color: white;
+			color: #0072ff;
+			border: none;
+			border-radius: 5px;
+			font-weight: bold;
+			font-size: 1rem;
+			cursor: pointer;
+			transition: 0.3s;
+		}
+
+		button:hover {
+			background-color: #00c6ff;
+			color: white;
+		}
+
+		@media (max-width: 480px) {
+			h1 {
+				font-size: 1.8rem;
+			}
+
+			td {
+				font-size: 2rem;
+			}
+		}
+	</style>
+</head>
+
+<body>
+	<h1>TIC-TOC-TOE</h1>
+	<h2 id="status"></h2>
+	<h1 id="hint2"></h1>
+
+	<table>
+		<tr>
+			<td></td>
+			<td></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td></td>
+			<td></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td></td>
+			<td></td>
+			<td></td>
+		</tr>
+	</table>
+
+	<div id="buttons">
+		<button id="hint">Hint</button>
+		<button id="reset">Restart</button>
+	</div>
+
+	<!-- Sound effects (you can use local .mp3 files or URLs) -->
+	<audio id="clickSoundX" src="media/forX.wav"></audio>
+	<audio id="clickSoundO" src="media/forO.wav"></audio>
+	<audio id="winSound" src="media/winner.wav"></audio>
+	<audio id="drawSound" src="media//draw.wav"></audio>
+
+	<audio src="" id="resetSound"></audio>
+
+	<script>
+		jQuery(document).ready(function () {
+
+			let turn = 1; // 1 = X, 2 = O
+			let gameOver = false;
+			let gameState = Array(9).fill(0);
+
+			const winState = [
+				[0, 1, 2],
+				[3, 4, 5],
+				[6, 7, 8],
+				[0, 3, 6],
+				[1, 4, 7],
+				[2, 5, 8],
+				[0, 4, 8],
+				[2, 4, 6]
+			];
+
+			const clickSoundX = $("#clickSoundX")[0];
+			const clickSoundO = $("#clickSoundO")[0];
+			const winSound = $("#winSound")[0];
+			const drawSound = $("#drawSound")[0];
+			const resetSound = $("#resetSound")[0];
+
+			function checkWinner() {
+				for (let combo of winState) {
+					let [a, b, c] = combo;
+					if (gameState[a] !== 0 && gameState[a] === gameState[b] && gameState[a] === gameState[c]) {
+						gameOver = true;
+						let winner = gameState[a] === 1 ? "X" : "O";
+						$("#status").html(` Congratulations! ${winner} wins!`);
+						winSound.play();
+						return true;
+					}
+				}
+				return false;
+			}
+
+			function checkDraw() {
+				if (!gameOver && gameState.every(cell => cell !== 0)) {
+					gameOver = true;
+					$("#status").html(" It's a draw!");
+					drawSound.play();
+				}
+			}
+
+			$("td").each(function (index, cell) {
+				$(cell).click(function () {
+					if (gameOver || gameState[index] !== 0) return;
+
+					if (turn === 1) {
+						$(cell).html("X").css("color", "blue");
+						gameState[index] = 1;
+						turn = 2;
+						clickSoundX.play()
+					} else {
+						$(cell).html("O").css("color", "red");
+						gameState[index] = 2;
+						turn = 1;
+						clickSoundO.play()
+					}
+
+					if (!checkWinner()) checkDraw();
+				});
+			});
+
+			// Hint button
+			$("#hint").click(function () {
+				if (gameOver) return;
+				let emptyCells = gameState.map((v, i) => v === 0 ? i : -1).filter(i => i !== -1);
+				if (emptyCells.length > 0) {
+					let randomIndex = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+
+					$("#hint2").html(` Try cell number ${randomIndex + 1}!`);
+				}
+			});
+
+			// Restart game
+			$("#reset").click(function () {
+				gameState = Array(9).fill(0);
+				$("td").html("");
+				$("#status").html("");
+				gameOver = false;
+				turn = 1;
+				resetSound.play();
+
+			});
+		});
+	</script>
+</body>
+
+</html>
